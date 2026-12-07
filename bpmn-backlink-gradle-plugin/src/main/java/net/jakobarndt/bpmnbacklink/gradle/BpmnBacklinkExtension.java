@@ -66,7 +66,7 @@ public abstract class BpmnBacklinkExtension {
 
     /**
      * @return whether {@code bpmnBacklinkUpdate} runs automatically before
-     *     {@code compileJava}
+     *     {@code compileJava}, {@code compileKotlin} and the kapt/KSP tasks
      */
     public abstract Property<Boolean> getUpdateBeforeCompile();
 

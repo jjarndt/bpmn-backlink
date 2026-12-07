@@ -33,6 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Gradle: `bpmnBacklinkUpdate` now also runs before `compileKotlin`,
+  `kaptGenerateStubsKotlin` and `kspKotlin`. Previously it was wired only before
+  `compileJava`, which in Kotlin JVM modules runs after `compileKotlin`, so Kotlin
+  delegates could be compiled (or processed by kapt/KSP) from sources without
+  their up-to-date `@CalledFrom` annotations, and `./gradlew compileKotlin` skipped
+  the update entirely.
 - Delegate expressions now resolve explicit bean names declared with
   `@Component("...")`, `@Service("...")` or `@Named("...")` in Java and Kotlin
   sources. Empty or non-literal annotation values continue to use the default

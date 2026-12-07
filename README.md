@@ -69,7 +69,8 @@ dependencies {
 }
 ```
 
-That is all: `bpmnBacklinkUpdate` runs automatically before `compileJava` and
+That is all: `bpmnBacklinkUpdate` runs automatically before `compileJava` — and in
+Kotlin modules before `compileKotlin`, `kaptGenerateStubsKotlin` and `kspKotlin` — and
 `bpmnBacklinkCheck` is attached to `check`. Both wirings and all parameters can be
 adjusted via the extension:
 
@@ -138,7 +139,9 @@ Maven goals:
 
 Gradle tasks (same behaviour):
 
-- `bpmnBacklinkUpdate` — runs automatically before `compileJava` (`updateBeforeCompile`).
+- `bpmnBacklinkUpdate` — runs automatically before every task that reads the main
+  sources: `compileJava`, `compileKotlin`, `kaptGenerateStubsKotlin` and `kspKotlin`
+  (`updateBeforeCompile`).
 - `bpmnBacklinkCheck` — attached to the `check` lifecycle (`checkOnCheck`).
 
 ## Scope
