@@ -22,7 +22,7 @@ Add the annotation dependency to the module with your delegates, so the generate
 <dependency>
     <groupId>net.jakobarndt.bpmnbacklink</groupId>
     <artifactId>bpmn-backlink-annotation</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -32,7 +32,7 @@ Then add the plugin to the same module:
 <plugin>
     <groupId>net.jakobarndt.bpmnbacklink</groupId>
     <artifactId>bpmn-backlink-maven-plugin</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <executions>
         <!-- Keep the @CalledFrom annotations in sync during the build. -->
         <execution>
@@ -146,10 +146,10 @@ Gradle tasks (same behaviour):
 
 ## Scope
 
-Version 0.1.0 targets Camunda 7 and the element-to-code relation only:
+Version 0.2.0 targets Camunda 7 and the element-to-code relation only:
 
-- Detected delegates: concrete classes implementing `JavaDelegate` or extending
-  `AbstractJavaDelegate`.
+- Detected delegates: concrete Java and Kotlin classes implementing `JavaDelegate` or
+  extending `AbstractJavaDelegate`.
 - Detected references: `camunda:delegateExpression` (`${bean}` or `#{bean}`) and
   `camunda:class`, on any BPMN element that carries them. `camunda:expression` is not a
   delegate and is ignored.
