@@ -37,7 +37,7 @@ Add the annotation dependency to the module with your delegates, then bind the p
 <dependency>
     <groupId>net.jakobarndt.bpmnbacklink</groupId>
     <artifactId>bpmn-backlink-annotation</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -45,7 +45,7 @@ Add the annotation dependency to the module with your delegates, then bind the p
 <plugin>
     <groupId>net.jakobarndt.bpmnbacklink</groupId>
     <artifactId>bpmn-backlink-maven-plugin</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <executions>
         <execution>
             <id>backlink-update</id>

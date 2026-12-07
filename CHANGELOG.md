@@ -7,8 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 
+- Gradle plugin `net.jakobarndt.bpmnbacklink` with the tasks `bpmnBacklinkUpdate`
+  and `bpmnBacklinkCheck` and a `bpmnBacklink { }` extension mirroring the Maven
+  parameters. The update runs before compilation and the check is attached to
+  `check` by default (`updateBeforeCompile`, `checkOnCheck`). Supports Gradle 8.0+
+  and the configuration cache; published to the Gradle Plugin Portal and Maven
+  Central.
+- Kotlin delegate sources: `.kt` files are scanned for delegates and receive the
+  `@CalledFrom` annotation and import (without semicolon), with existing
+  formatting left untouched.
 - Multiple source roots are scanned in one run. Maven defaults to the project's
   compile source roots (as they stand in `process-sources`, minus generated roots
   below the build directory) plus `src/main/kotlin` when that directory exists;
@@ -33,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Annotations are addressed by the delegate's type name instead of the first
+  top-level type of a file, so files with several top-level types are annotated
+  on the right type.
 - Gradle: `bpmnBacklinkUpdate` now also runs before `compileKotlin`,
   `kaptGenerateStubsKotlin` and `kspKotlin`. Previously it was wired only before
   `compileJava`, which in Kotlin JVM modules runs after `compileKotlin`, so Kotlin
@@ -67,5 +81,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 100% line and branch coverage gate (JaCoCo) per module, a maven-invoker
   integration test, and a GitHub Actions CI workflow running `mvn verify`.
 
-[Unreleased]: https://github.com/jjarndt/bpmn-backlink/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/jjarndt/bpmn-backlink/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/jjarndt/bpmn-backlink/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jjarndt/bpmn-backlink/releases/tag/v0.1.0
