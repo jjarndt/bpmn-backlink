@@ -132,6 +132,36 @@ class BpmnBacklinkPluginTest {
     }
 
     @Test
+    void updateRunsBeforeKotlinCompileAndAnnotationProcessingTasks(@TempDir Path projectDir) {
+        // The Kotlin, kapt and KSP plugins are not on the test classpath; the
+        // wiring matches by task name, so stand-in tasks registered after the
+        // plugin (as the real ones are) must pick up the dependency too.
+        Project project = projectWithPlugin(projectDir);
+        Task update = project.getTasks().getByName(BpmnBacklinkPlugin.UPDATE_TASK_NAME);
+        for (String name : List.of("compileKotlin", "kaptGenerateStubsKotlin", "kspKotlin")) {
+            project.getTasks().register(name);
+
+            assertTrue(dependenciesOf(project, name).contains(update),
+                    name + " must depend on bpmnBacklinkUpdate by default");
+        }
+        project.getTasks().register("compileTestKotlin");
+        assertFalse(dependenciesOf(project, "compileTestKotlin").contains(update),
+                "tasks that do not read the main sources must stay untouched");
+    }
+
+    @Test
+    void kotlinWiringCanBeDisabled(@TempDir Path projectDir) {
+        Project project = projectWithPlugin(projectDir);
+        project.getTasks().register("compileKotlin");
+        project.getExtensions().getByType(BpmnBacklinkExtension.class)
+                .getUpdateBeforeCompile().set(false);
+
+        assertFalse(dependenciesOf(project, "compileKotlin")
+                        .contains(project.getTasks().getByName(BpmnBacklinkPlugin.UPDATE_TASK_NAME)),
+                "updateBeforeCompile=false must detach bpmnBacklinkUpdate from compileKotlin");
+    }
+
+    @Test
     void updateWiringCanBeDisabled(@TempDir Path projectDir) {
         Project project = projectWithPlugin(projectDir);
         project.getPluginManager().apply("java");

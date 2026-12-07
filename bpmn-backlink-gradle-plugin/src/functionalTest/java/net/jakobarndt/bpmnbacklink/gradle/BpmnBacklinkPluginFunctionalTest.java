@@ -16,6 +16,7 @@
 package net.jakobarndt.bpmnbacklink.gradle;
 
 import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.BuildTask;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -134,6 +136,9 @@ class BpmnBacklinkPluginFunctionalTest {
             "</bpmn:definitions>",
             "");
 
+    /** Kotlin Gradle plugin used by the Kotlin JVM sample. */
+    private static final String KOTLIN_VERSION = "2.2.20";
+
     /** The lowest Gradle version the README promises support for. */
     private static final String OLDEST_SUPPORTED_GRADLE = "8.0";
 
@@ -207,6 +212,41 @@ class BpmnBacklinkPluginFunctionalTest {
                 "src/main/kotlin must be scanned by convention; got:\n" + kotlinSource);
         assertTrue(kotlinSource.contains(EXPECTED_KOTLIN_IMPORT),
                 "the Kotlin import carries no semicolon; got:\n" + kotlinSource);
+    }
+
+    /**
+     * In a Kotlin JVM module {@code compileKotlin} runs before {@code compileJava},
+     * so wiring the update only before {@code compileJava} would compile the
+     * Kotlin delegates from stale sources. Running {@code compileKotlin} alone
+     * makes the ordering observable: without the dependency, update is not part
+     * of the build at all.
+     */
+    @Test
+    void compileKotlinRunsUpdateFirst(@TempDir Path projectDir) throws IOException {
+        String buildScript = String.join("\n",
+                "plugins {",
+                "    id 'org.jetbrains.kotlin.jvm' version '" + KOTLIN_VERSION + "'",
+                "    id 'net.jakobarndt.bpmnbacklink'",
+                "}",
+                "repositories {",
+                "    mavenCentral()",
+                "}",
+                "");
+        writeSampleProject(projectDir, buildScript);
+        Path kotlinDelegateFile = writeKotlinDelegate(projectDir);
+
+        BuildResult result = runner(projectDir, "compileKotlin").build();
+
+        assertEquals(TaskOutcome.SUCCESS, outcomeOf(result, ":bpmnBacklinkUpdate"),
+                "compileKotlin must pull in bpmnBacklinkUpdate");
+        assertEquals(TaskOutcome.SUCCESS, outcomeOf(result, ":compileKotlin"),
+                "the annotated Kotlin delegate must compile");
+        List<String> order = result.getTasks().stream().map(BuildTask::getPath).toList();
+        assertTrue(order.indexOf(":bpmnBacklinkUpdate") < order.indexOf(":compileKotlin"),
+                "update must run before compileKotlin; got " + order);
+        assertTrue(Files.readString(kotlinDelegateFile, StandardCharsets.UTF_8)
+                        .contains(EXPECTED_KOTLIN_ANNOTATION),
+                "the Kotlin delegate must be annotated before it is compiled");
     }
 
     /**
@@ -306,7 +346,7 @@ class BpmnBacklinkPluginFunctionalTest {
     }
 
     private static TaskOutcome outcomeOf(BuildResult result, String taskPath) {
-        org.gradle.testkit.runner.BuildTask task = result.task(taskPath);
+        BuildTask task = result.task(taskPath);
         assertNotNull(task, "expected task " + taskPath + " to be part of the build");
         return task.getOutcome();
     }

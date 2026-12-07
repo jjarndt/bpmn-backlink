@@ -21,14 +21,17 @@ import org.gradle.api.file.Directory;
 import org.gradle.api.tasks.TaskProvider;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Registers the {@code bpmnBacklink} extension and the two backlink tasks.
  *
  * <p>Mirroring the Maven plugin's lifecycle defaults, {@code bpmnBacklinkUpdate}
- * runs before {@code compileJava} and {@code bpmnBacklinkCheck} is attached to
- * the {@code check} lifecycle task. Both wirings react to the {@code java} and
- * {@code base} plugins being applied (in any order) and can be switched off via
+ * runs before every task that reads the main sources ({@link #SOURCE_READING_TASKS}:
+ * {@code compileJava}, and in Kotlin modules {@code compileKotlin} plus the kapt
+ * stub and KSP tasks), and {@code bpmnBacklinkCheck} is attached to the
+ * {@code check} lifecycle task. Both wirings react to the tasks and plugins
+ * appearing (in any order) and can be switched off via
  * the extension's {@code updateBeforeCompile} and {@code checkOnCheck} flags,
  * which are read lazily so they may be set anywhere in the build script.
  */
@@ -42,6 +45,19 @@ public class BpmnBacklinkPlugin implements Plugin<Project> {
 
     /** Name of the {@link CheckCalledFromTask}. */
     public static final String CHECK_TASK_NAME = "bpmnBacklinkCheck";
+
+    /**
+     * Tasks that read the main source roots and must therefore see the updated
+     * annotations. Matched by name so the plugin needs neither the Java nor the
+     * Kotlin Gradle plugin on its classpath: in a Kotlin JVM module
+     * {@code compileKotlin} runs before {@code compileJava}, and kapt/KSP read
+     * the sources before either compiler does.
+     */
+    static final Set<String> SOURCE_READING_TASKS = Set.of(
+            "compileJava",
+            "compileKotlin",
+            "kaptGenerateStubsKotlin",
+            "kspKotlin");
 
     private static final String TASK_GROUP = "bpmn backlink";
 
@@ -84,10 +100,15 @@ public class BpmnBacklinkPlugin implements Plugin<Project> {
     // time; users may therefore set them after the plugins block.
     private static void wireUpdateBeforeCompile(Project project, BpmnBacklinkExtension extension,
             TaskProvider<UpdateCalledFromTask> update) {
-        project.getPluginManager().withPlugin("java", applied ->
-                project.getTasks().named("compileJava", compileJava ->
-                        compileJava.dependsOn(project.provider(() ->
-                                extension.getUpdateBeforeCompile().get() ? List.of(update) : List.of()))));
+        // configureEach on the whole container realizes no task; the action runs
+        // only for tasks that are created anyway, including ones a plugin
+        // registers later (kapt and KSP do so in afterEvaluate).
+        project.getTasks().configureEach(task -> {
+            if (SOURCE_READING_TASKS.contains(task.getName())) {
+                task.dependsOn(project.provider(() ->
+                        extension.getUpdateBeforeCompile().get() ? List.of(update) : List.of()));
+            }
+        });
     }
 
     private static void wireCheckOnCheck(Project project, BpmnBacklinkExtension extension,
