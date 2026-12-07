@@ -19,8 +19,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -66,11 +68,44 @@ public final class DelegateScanner {
      *     cannot be read
      */
     public List<DelegateType> scan() throws IOException {
-        List<DelegateType> result = new ArrayList<>();
+        List<DeclaredType> declared = new ArrayList<>();
         for (Path sourceFile : collectSourceFiles()) {
-            result.addAll(scannerFor(sourceFile).orElseThrow().scan(sourceFile));
+            declared.addAll(scannerFor(sourceFile).orElseThrow().declarations(sourceFile));
         }
-        return result;
+        Set<String> delegateNames = delegateNames(declared);
+        return declared.stream()
+            .filter(DeclaredType::concrete)
+            .filter(type -> type.supertypes().stream().anyMatch(delegateNames::contains))
+            .map(DeclaredType::delegate)
+            .toList();
+    }
+
+    /**
+     * Resolves which declared names are delegates, directly or through a chain
+     * of project supertypes such as {@code ReserveStock : LoggingDelegate() :
+     * JavaDelegate}, across files and across Java and Kotlin.
+     *
+     * <p>Types are matched by simple name, as everywhere in the index: a type
+     * counts as a delegate when any of its supertypes is a delegate marker or
+     * the name of a declared type that is itself a delegate. Supertypes that are
+     * not declared in the scanned roots (library types) end a chain. The fixed
+     * point is reached by iterating until no name is added, which also
+     * terminates on cyclic (uncompilable) hierarchies.
+     */
+    private static Set<String> delegateNames(List<DeclaredType> declared) {
+        Set<String> delegates = new HashSet<>(DelegateSupertypes.MARKERS);
+        boolean grown = true;
+        while (grown) {
+            grown = false;
+            for (DeclaredType type : declared) {
+                if (!delegates.contains(type.simpleName())
+                    && type.supertypes().stream().anyMatch(delegates::contains)) {
+                    delegates.add(type.simpleName());
+                    grown = true;
+                }
+            }
+        }
+        return delegates;
     }
 
     private SortedSet<Path> collectSourceFiles() throws IOException {

@@ -114,9 +114,10 @@ class NamesTest {
     }
 
     @Test
-    void toDelegateReferenceKeepsInnerClassDollarSegment() {
-        // The simple name is taken after the last dot only; a nested-class '$'
-        // separator is preserved verbatim and merely the first char is lowered.
-        assertEquals("outer$Inner", Names.toDelegateReference("net.example.Outer$Inner"));
+    void toDelegateReferenceUsesTheInnermostNestedClass() {
+        // camunda:class names nested classes by their binary name; the scanner
+        // knows them by their own simple name, so only the innermost segment counts.
+        assertEquals("inner", Names.toDelegateReference("net.example.Outer$Inner"));
+        assertEquals("deepest", Names.toDelegateReference("net.example.Outer$Inner$Deepest"));
     }
 }

@@ -51,6 +51,11 @@ public final class Names {
      * Converts a fully qualified or simple class name into the delegate
      * reference used for indexing: the camelCased simple name.
      *
+     * <p>{@code camunda:class} names a nested class by its binary name,
+     * {@code com.example.Holder$InvoiceDelegate}; the reference is taken from the
+     * innermost segment, so it matches the scanned declaration
+     * {@code InvoiceDelegate} in Java and Kotlin alike.
+     *
      * @param className a class name, optionally fully qualified, may be {@code null}
      * @return the camelCased simple name, or {@code null} if the input is {@code null}
      */
@@ -59,7 +64,7 @@ public final class Names {
             return null;
         }
         String simpleName = simpleName(className.trim());
-        return decapitalize(simpleName);
+        return decapitalize(simpleName.substring(simpleName.lastIndexOf('$') + 1));
     }
 
     /**

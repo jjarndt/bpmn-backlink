@@ -83,6 +83,58 @@ bpmnBacklink {
 }
 ```
 
+## Kotlin
+
+Kotlin delegates are found and annotated like Java ones, in Maven and Gradle builds alike;
+there is nothing to switch on. A Kotlin Spring Boot module with the Gradle Kotlin DSL:
+
+```kotlin
+plugins {
+    kotlin("jvm") version "2.2.20"
+    kotlin("plugin.spring") version "2.2.20"
+    id("net.jakobarndt.bpmnbacklink") version "0.2.0"
+}
+
+dependencies {
+    implementation("net.jakobarndt.bpmnbacklink:bpmn-backlink-annotation:0.2.0")
+}
+```
+
+`src/main/kotlin` is scanned by convention, and `bpmnBacklinkUpdate` runs before
+`compileKotlin`, `kaptGenerateStubsKotlin` and `kspKotlin`, so the compiler and annotation
+processors always see the current annotations. With Maven, the plugin setup from the
+Maven quickstart works unchanged next to `kotlin-maven-plugin`: `process-sources` runs
+before Kotlin compilation, and `src/main/kotlin` is added to the scanned roots when it
+exists.
+
+The written annotation follows Kotlin syntax, with the import added without a semicolon
+and multiple processes as plain arguments:
+
+```kotlin
+import net.jakobarndt.bpmnbacklink.annotation.CalledFrom
+
+@CalledFrom("bpmn/processes/order.bpmn", "bpmn/processes/restock.bpmn")
+@Component
+class ReserveStockDelegate : LoggingDelegate() {
+    override fun run(execution: DelegateExecution) { /* ... */ }
+}
+```
+
+Recognised Kotlin shapes:
+
+- `class` and `object` declarations implementing `JavaDelegate` (also fully qualified, or
+  via interface delegation `: JavaDelegate by impl`), including `internal` and nested
+  classes. A nested class is referenced as `camunda:class="com.example.Holder$Invoice"`.
+- Delegates that inherit `JavaDelegate` through the project's own abstract base classes
+  or interfaces, across files and across Java and Kotlin.
+- Bean names for `delegateExpression`: the decapitalised class name, or the explicit
+  name from `@Component("...")`, `@Service("...")` or `@Named("...")`.
+
+Not recognised: delegates created as Spring bean *functions* such as
+`@Bean fun notify() = JavaDelegate { ... }`, and anonymous `object : JavaDelegate`
+expressions. `@CalledFrom` annotates types, and these have no type of their own to
+carry it; declare them as classes to get the backlink.
+
 ## What it produces
 
 The `update` goal records which BPMN processes reference each delegate in a `@CalledFrom`
@@ -149,7 +201,8 @@ Gradle tasks (same behaviour):
 Version 0.2.0 targets Camunda 7 and the element-to-code relation only:
 
 - Detected delegates: concrete Java and Kotlin classes implementing `JavaDelegate` or
-  extending `AbstractJavaDelegate`.
+  extending `AbstractJavaDelegate`, directly or through base classes and interfaces of
+  the project. See [Kotlin](#kotlin) for the Kotlin shapes.
 - Detected references: `camunda:delegateExpression` (`${bean}` or `#{bean}`) and
   `camunda:class`, on any BPMN element that carries them. `camunda:expression` is not a
   delegate and is ignored.

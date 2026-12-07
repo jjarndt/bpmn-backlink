@@ -64,7 +64,9 @@ Add the annotation dependency to the module with your delegates, then bind the p
 ## Quickstart (Gradle)
 
 Apply the plugin and add the annotation dependency — `bpmnBacklinkUpdate` then runs
-automatically before `compileJava`, and `bpmnBacklinkCheck` is attached to `check`:
+automatically before `compileJava` (and `compileKotlin`, kapt and KSP in Kotlin modules),
+and `bpmnBacklinkCheck` is attached to `check`. Kotlin delegates are supported out of
+the box; see the [Kotlin section of the README](https://github.com/jjarndt/bpmn-backlink#kotlin):
 
 ```kotlin
 plugins {

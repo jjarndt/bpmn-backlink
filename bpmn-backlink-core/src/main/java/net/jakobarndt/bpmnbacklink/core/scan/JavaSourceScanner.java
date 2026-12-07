@@ -28,7 +28,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Finds concrete Java delegate types with JavaParser on the source level,
@@ -48,8 +48,8 @@ public final class JavaSourceScanner implements SourceScanner {
     }
 
     @Override
-    public List<DelegateType> scan(Path sourceFile) throws IOException {
-        List<DelegateType> found = new ArrayList<>();
+    public List<DeclaredType> declarations(Path sourceFile) throws IOException {
+        List<DeclaredType> found = new ArrayList<>();
         CompilationUnit unit;
         try {
             unit = StaticJavaParser.parse(sourceFile);
@@ -58,8 +58,8 @@ public final class JavaSourceScanner implements SourceScanner {
             return found;
         }
         unit.findAll(ClassOrInterfaceDeclaration.class).stream()
-            .filter(JavaSourceScanner::isConcreteDelegate)
-            .map(type -> delegateType(sourceFile, type))
+            .map(type -> new DeclaredType(delegateType(sourceFile, type), supertypes(type),
+                !type.isInterface() && !type.isAbstract()))
             .forEach(found::add);
         return found;
     }
@@ -102,20 +102,10 @@ public final class JavaSourceScanner implements SourceScanner {
         return Optional.of(expression.asStringLiteralExpr().asString());
     }
 
-    private static boolean isConcreteDelegate(ClassOrInterfaceDeclaration type) {
-        if (type.isInterface() || type.isAbstract()) {
-            return false;
-        }
-        return matchesAny(type.getImplementedTypes(), DelegateSupertypes.INTERFACES)
-            || matchesAny(type.getExtendedTypes(), DelegateSupertypes.SUPERCLASSES);
-    }
-
-    private static boolean matchesAny(Iterable<ClassOrInterfaceType> declaredTypes, Set<String> simpleNames) {
-        for (ClassOrInterfaceType declared : declaredTypes) {
-            if (simpleNames.contains(Names.simpleName(declared.getNameWithScope()))) {
-                return true;
-            }
-        }
-        return false;
+    private static List<String> supertypes(ClassOrInterfaceDeclaration type) {
+        return Stream.concat(type.getExtendedTypes().stream(), type.getImplementedTypes().stream())
+            .map(ClassOrInterfaceType::getNameWithScope)
+            .map(Names::simpleName)
+            .toList();
     }
 }

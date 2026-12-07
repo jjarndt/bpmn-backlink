@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Delegates that inherit `JavaDelegate` or `AbstractJavaDelegate` through the
+  project's own base classes or interfaces are detected, across files and across
+  Java and Kotlin (`class ReserveStockDelegate : LoggingDelegate()`). Kotlin
+  `interface` declarations are now part of the scan.
+- README section on Kotlin usage: setup, generated syntax, recognised shapes and
+  limits.
+
+### Fixed
+
+- `camunda:class` references to nested classes by binary name
+  (`com.example.Holder$InvoiceDelegate`) now resolve to the nested delegate
+  instead of matching nothing.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

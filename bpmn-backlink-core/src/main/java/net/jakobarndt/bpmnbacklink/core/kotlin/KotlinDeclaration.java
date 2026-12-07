@@ -20,7 +20,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A {@code class} or {@code object} declaration found by the structural scan,
+ * A {@code class}, {@code object} or {@code interface} declaration found by the
+ * structural scan,
  * described by everything the scanner and the annotation writer need: its name,
  * its supertypes, its modifiers and the offsets of its header.
  *
@@ -30,13 +31,19 @@ import java.util.Set;
  * @param annotations the annotations preceding the declaration keyword
  * @param headerStart the offset of the first token of the declaration, that is
  *     the first annotation or modifier, or the declaration keyword itself
+ * @param keyword the declaration keyword: {@code class}, {@code object} or
+ *     {@code interface}
  */
 public record KotlinDeclaration(
     String name,
     List<String> supertypes,
     List<String> modifiers,
     List<AnnotationRef> annotations,
-    int headerStart) {
+    int headerStart,
+    String keyword) {
+
+    /** Keyword of an interface declaration, which is never instantiable. */
+    public static final String INTERFACE = "interface";
 
     /**
      * Modifiers that make a declaration something other than an instantiable
@@ -64,7 +71,8 @@ public record KotlinDeclaration(
      *     candidate for a delegate implementation
      */
     public boolean isConcrete() {
-        return modifiers.stream().noneMatch(NON_CONCRETE_MODIFIERS::contains);
+        return !INTERFACE.equals(keyword)
+            && modifiers.stream().noneMatch(NON_CONCRETE_MODIFIERS::contains);
     }
 
     /**
