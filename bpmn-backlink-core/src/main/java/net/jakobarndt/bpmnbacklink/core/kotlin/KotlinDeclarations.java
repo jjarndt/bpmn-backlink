@@ -41,7 +41,7 @@ import java.util.Set;
  */
 public final class KotlinDeclarations {
 
-    private static final Set<String> DECLARATION_KEYWORDS = Set.of("class", "object");
+    private static final Set<String> DECLARATION_KEYWORDS = Set.of("class", "object", KotlinDeclaration.INTERFACE);
 
     /** Modifiers that a declaration and its primary constructor have in common. */
     private static final Set<String> VISIBILITY_MODIFIERS =
@@ -75,7 +75,7 @@ public final class KotlinDeclarations {
 
     /**
      * @param source the sanitized Kotlin source
-     * @return every named class and object declaration, in source order
+     * @return every named class, object and interface declaration, in source order
      */
     public static List<KotlinDeclaration> parse(SanitizedSource source) {
         List<KotlinDeclaration> declarations = new ArrayList<>();
@@ -111,7 +111,8 @@ public final class KotlinDeclarations {
             readSupertypeNames(text, afterConstructor),
             header.modifiers(),
             header.annotations(),
-            header.start()));
+            header.start(),
+            text.substring(keywordStart, keywordEnd)));
     }
 
     private static boolean isKeywordPosition(String text, int index) {

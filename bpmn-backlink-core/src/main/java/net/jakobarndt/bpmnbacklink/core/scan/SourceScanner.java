@@ -35,8 +35,8 @@ public interface SourceScanner {
 
     /**
      * @param sourceFile a file this scanner {@linkplain #supports(Path) supports}
-     * @return the concrete delegate types declared in the file, in source order
+     * @return every class, interface and object declared in the file, in source order
      * @throws IOException if the file cannot be read
      */
-    List<DelegateType> scan(Path sourceFile) throws IOException;
+    List<DeclaredType> declarations(Path sourceFile) throws IOException;
 }

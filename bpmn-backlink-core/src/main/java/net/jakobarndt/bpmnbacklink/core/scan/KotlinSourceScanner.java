@@ -55,15 +55,13 @@ public final class KotlinSourceScanner implements SourceScanner {
     }
 
     @Override
-    public List<DelegateType> scan(Path sourceFile) throws IOException {
+    public List<DeclaredType> declarations(Path sourceFile) throws IOException {
         String source = Files.readString(sourceFile, StandardCharsets.UTF_8);
         SanitizedSource sanitized = KotlinSanitizer.sanitize(source);
-        List<DelegateType> found = new ArrayList<>();
+        List<DeclaredType> found = new ArrayList<>();
         for (KotlinDeclaration declaration : KotlinDeclarations.parse(sanitized)) {
-            if (declaration.isConcrete() && declaration.supertypes().stream()
-                .anyMatch(DelegateSupertypes::marksDelegate)) {
-                found.add(delegateType(sourceFile, sanitized, declaration));
-            }
+            found.add(new DeclaredType(delegateType(sourceFile, sanitized, declaration),
+                declaration.supertypes(), declaration.isConcrete()));
         }
         return found;
     }

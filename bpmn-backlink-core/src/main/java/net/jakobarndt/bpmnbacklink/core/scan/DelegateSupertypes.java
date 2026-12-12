@@ -26,20 +26,13 @@ import java.util.Set;
  */
 final class DelegateSupertypes {
 
-    /** Interface simple names that mark a delegate when implemented. */
-    static final Set<String> INTERFACES = Set.of("JavaDelegate");
-
-    /** Superclass simple names that mark a delegate when extended. */
-    static final Set<String> SUPERCLASSES = Set.of("AbstractJavaDelegate");
+    /**
+     * Supertype simple names that make a type a delegate: Camunda's
+     * {@code JavaDelegate} interface and the {@code AbstractJavaDelegate} base
+     * class some projects use. Project types reach a delegate through these.
+     */
+    static final Set<String> MARKERS = Set.of("JavaDelegate", "AbstractJavaDelegate");
 
     private DelegateSupertypes() {
-    }
-
-    /**
-     * @param simpleName a supertype simple name
-     * @return whether the name marks the declaring type as a delegate
-     */
-    static boolean marksDelegate(String simpleName) {
-        return INTERFACES.contains(simpleName) || SUPERCLASSES.contains(simpleName);
     }
 }
